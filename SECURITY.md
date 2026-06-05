@@ -4,7 +4,8 @@
 
 | Version | Support Status |
 |---|---|
-| 0.1.x | Full support — security fixes backported |
+| 0.2.x | Full support — security fixes backported |
+| 0.1.x | End of life — upgrade to 0.2.x |
 | < 0.1 | No longer supported |
 
 ## Reporting a Vulnerability
@@ -33,7 +34,7 @@ Report privately using [GitHub Security Advisories](https://github.com/ek3345050
 
 cast-dash is a read-only terminal UI that displays data from cast.db. Key design decisions:
 
-- **Read-only database access** — `cast_db.py` opens SQLite in read-only mode; the TUI never writes to cast.db
+- **Read-only database access** — the TUI uses the internal `CastDB` class in read-only mode and never writes to cast.db; the shared `cast_db.py` helper (used by extension authors) supports writes but enforces an ALLOWED_TABLES allowlist and identifier validation
 - **No remote network calls** — the dashboard operates entirely locally
 - **No credential storage** — cast-dash never reads or writes API keys, tokens, or secrets
 - **WAL-safe reads** — uses SQLite WAL mode for safe concurrent reading alongside other CAST writers

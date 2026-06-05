@@ -43,7 +43,7 @@ Key components:
 | `RecentRunsPanel` | DataTable of last 20 agent runs, color-coded by status |
 | `SystemHealthPanel` | Static widget counting agents, hooks, skills, plans, DB rows |
 
-The app refreshes every 5 seconds by querying `cast.db` via `cast_db.py`.
+The app refreshes every 5 seconds by querying `cast.db` via the internal `CastDB` class.
 
 ## Data Layer
 
@@ -70,9 +70,9 @@ All SQL queries use the `cast.db` schema:
 | Table | Key columns |
 |---|---|
 | `sessions` | id, start_time, end_time, status |
-| `agent_runs` | id, agent_name, model, status, cost, duration, started_at |
+| `agent_runs` | id, agent, model, status, cost_usd, duration_ms, started_at |
 | `routing_events` | id, event_type, timestamp, data |
-| `hook_health` | id, hook_id, last_run, status |
+| `hook_failures` | id, hook_name, exit_code, stderr, session_id, timestamp |
 
 Use `db_query()` for all reads. Never write to cast.db from the dashboard.
 
