@@ -1,9 +1,9 @@
 class CastDash < Formula
   desc "Terminal UI dashboard for Claude Code — htop for CAST"
   homepage "https://github.com/ek33450505/cast-dash"
-  url "https://github.com/ek33450505/cast-dash/archive/refs/heads/main.tar.gz"
-  version "0.1.0"
-  sha256 ""
+  url "https://github.com/ek33450505/cast-dash/archive/refs/tags/v0.2.1.tar.gz"
+  version "0.2.1"
+  sha256 "b2eda6ef2dea55c56a0efd6191fb50742251b34a1a9388eccfcfac9675cf7723"
   license "MIT"
 
   depends_on "python@3"
