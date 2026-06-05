@@ -2,6 +2,14 @@
 
 All notable changes to cast-dash are documented here.
 
+## [v0.2.1] — 2026-06-05
+
+### Fixed
+- `scripts/cast_db.py`: backport security/correctness from flagship — added `ALLOWED_TABLES` allowlist, `_allowed_db_prefixes()` path-traversal guard, `_validate_identifier()` SQL injection protection, bool return values from `db_write`/`db_execute`, `ensure_hook_failures_table()`, and `log_hook_failure()` helper
+- `README.md`: corrected stale "Agents: 30" stat to 23; removed false "Constellation 3D graph" claim from ecosystem table cast-desktop entry
+- `CONTRIBUTING.md`: corrected `agent_runs` column names (`agent_name`→`agent`, `cost`→`cost_usd`, `duration`→`duration_ms`); replaced phantom `hook_health` table with real `hook_failures` table; updated data-layer description to reference internal `CastDB` class
+- `SECURITY.md`: added 0.2.x to supported versions table; clarified that `cast_db.py` is not purely read-only (enforces ALLOWED_TABLES allowlist for extension author writes)
+
 ## [0.2.0] — 2026-05-11 — Polish + Ecosystem Cross-Linking
 
 ### Added
