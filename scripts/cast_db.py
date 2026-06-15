@@ -39,10 +39,12 @@ ALLOWED_TABLES = {
     'tool_call_failures',
     'swarm_sessions',
     'task_queue',
+    'managed_agent_invocations',
     'teammate_messages',
     'teammate_runs',
     'unstaged_warnings',
     'worktree_anomalies',
+    'eval_runs',
 }
 
 # Allowlist for CAST_DB_URL / CAST_DB_PATH resolved paths.
@@ -106,6 +108,14 @@ def _connect():
     Path(db_path).parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(db_path, timeout=5)
     conn.row_factory = sqlite3.Row
+    # Harden against lock contention and ensure WAL mode (idempotent if already WAL).
+    # Never raise — a PRAGMA failure must not crash the hook pipeline.
+    try:
+        conn.execute('PRAGMA busy_timeout=5000;')
+        conn.execute('PRAGMA journal_mode=WAL;')
+        conn.execute('PRAGMA synchronous=NORMAL;')
+    except Exception as e:
+        _log_error(f'_connect PRAGMA setup failed (non-fatal): {e}')
     return conn
 
 
@@ -181,12 +191,33 @@ def _log_error(msg: str) -> None:
     try:
         log_path = Path.home() / '.claude' / 'logs' / 'db-write-errors.log'
         log_path.parent.mkdir(parents=True, exist_ok=True)
-        ts = datetime.datetime.utcnow().isoformat() + 'Z'
+        ts = datetime.datetime.now(datetime.timezone.utc).isoformat().replace('+00:00', 'Z')
         with open(log_path, 'a') as f:
             f.write(f'[{ts}] ERROR cast_db.py: {msg}\n')
     except Exception:
         import sys
         sys.stderr.write(f'cast_db.py ERROR (log unavailable): {msg}\n')
+
+
+def ensure_schema_columns() -> None:
+    """Idempotently add new columns introduced in Phase 1 hygiene.
+
+    Uses ALTER TABLE with try/except so repeated runs are safe.
+    Called at module import time in scripts that need these columns.
+    """
+    migrations = [
+        ("ALTER TABLE sessions ADD COLUMN status TEXT DEFAULT 'ended'", "sessions.status"),
+        ("ALTER TABLE dispatch_decisions ADD COLUMN outcome TEXT DEFAULT 'pending'", "dispatch_decisions.outcome"),
+        ("ALTER TABLE agent_memories ADD COLUMN last_validated_at TEXT", "agent_memories.last_validated_at"),
+        ("ALTER TABLE agent_memories ADD COLUMN retrieval_count INTEGER DEFAULT 0", "agent_memories.retrieval_count"),
+    ]
+    for sql, label in migrations:
+        try:
+            db_execute(sql)
+        except Exception as e:
+            # Column already exists — that's fine. Any other error is also non-fatal.
+            if 'duplicate column' not in str(e).lower() and 'already exists' not in str(e).lower():
+                _log_error(f'ensure_schema_columns: {label}: {e}')
 
 
 def ensure_hook_failures_table() -> None:
@@ -198,6 +229,20 @@ def ensure_hook_failures_table() -> None:
         stderr     TEXT,
         session_id TEXT,
         timestamp  TEXT NOT NULL
+    )"""
+    db_execute(sql)
+
+
+def ensure_tool_call_failures_table() -> None:
+    """Idempotently create the tool_call_failures table if it does not exist."""
+    sql = """CREATE TABLE IF NOT EXISTS tool_call_failures (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        timestamp  TEXT    NOT NULL,
+        session_id TEXT,
+        tool_name  TEXT    NOT NULL,
+        error      TEXT,
+        project    TEXT,
+        data       TEXT
     )"""
     db_execute(sql)
 
@@ -217,7 +262,7 @@ def log_hook_failure(hook_name: str, exit_code: int, stderr: str, session_id: st
             'exit_code': exit_code,
             'stderr': (stderr or '')[:2000],
             'session_id': session_id,
-            'timestamp': datetime.datetime.utcnow().isoformat() + 'Z',
+            'timestamp': datetime.datetime.now(datetime.timezone.utc).isoformat().replace('+00:00', 'Z'),
         })
     except Exception as e:
         import sys
