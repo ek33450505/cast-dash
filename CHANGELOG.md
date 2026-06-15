@@ -2,6 +2,12 @@
 
 All notable changes to cast-dash are documented here.
 
+## [0.3.0] — 2026-06-15
+
+### Changed
+- `scripts/cast_db.py`: WAL hardening — `PRAGMA busy_timeout=5000`, `journal_mode=WAL`, `synchronous=NORMAL` on every connection (non-fatal on failure); `managed_agent_invocations` and `eval_runs` added to `ALLOWED_TABLES`; timezone-aware `datetime.now(timezone.utc)` replaces deprecated `utcnow()`; new `ensure_schema_columns()` idempotent column-migration helper; new `ensure_tool_call_failures_table()` provisioner
+- `scripts/cast-dash.py`: ISO-8601 T/Z strip in today's-stats queries (`replace(replace(started_at,'T',' '),'Z','')`) for cross-version SQLite `date()` compatibility
+
 ## [v0.2.1] — 2026-06-05
 
 ### Fixed
